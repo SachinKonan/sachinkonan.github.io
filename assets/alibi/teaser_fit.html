@@ -1,0 +1,93 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Alibi</title><style>html{background:#ffffff}</style></head><body><style>html,body{margin:0;height:100%;overflow:hidden;background:transparent}canvas{display:block;width:100%;height:100%}</style><canvas id="c"></canvas><script>
+const MODE='fit',TL=[],BLUE='#2f5d9b',RED='#a32a2a',AMB='#b86e00',INK='#1a1a1a';
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const hm=/t=([\d.]+)/.exec(location.hash),FIX=hm?+hm[1]:null;
+const still=FIX===null&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W=0,H=0;const KS=Math.min(1,Math.min(innerWidth,innerHeight)/430),LS=Math.max(.5,KS);let RUN=true;addEventListener('message',e=>{if(e.data==='pause')RUN=false;else if(e.data==='play'&&!RUN){RUN=true;requestAnimationFrame(frame)}});
+function size(){const r=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0)}
+addEventListener('resize',size);size();
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R=rng(7),gs=()=>Math.sqrt(-2*Math.log(R()+1e-9))*Math.cos(6.2832*R());
+const add=(a,b,k=1)=>[a[0]+k*b[0],a[1]+k*b[1],a[2]+k*b[2]],sub=(a,b)=>add(a,b,-1),len=a=>Math.hypot(a[0],a[1],a[2]);
+const cp=x=>x<0?0:x>1?1:x,ease=x=>{x=cp(x);return x*x*(3-2*x)},cl=(t,a,b)=>ease((t-a)/(b-a)),bk=x=>{x=cp(x)-1;return 1+2.7*x*x*x+1.7*x*x};
+// the sheet: a curved surface standing in for the 5 parameters; k picks a second "view"
+function S(u,v,k=0){const a=u-.5,b=v-.5;
+ return k?[a*2.6,.3*Math.cos(2.8*a)-.2*Math.sin(2.4*b)-.25,b*2]:[a*2.6,.36*Math.sin(2.6*a)+.26*(Math.cos(3*b)-1)+.12,b*2]}
+function N(u,v,k=0){const e=1e-3,p=S(u,v,k),a=sub(S(u+e,v,k),p),b=sub(S(u,v+e,k),p);
+ const n=[a[2]*b[1]-a[1]*b[2],a[0]*b[2]-a[2]*b[0],a[1]*b[0]-a[0]*b[1]],l=len(n);return[n[0]/l,n[1]/l,n[2]/l]}
+// gradient descent on the sheet toward the point q: the fit
+function descend(q,u,v,k=0){const P=[[u,v]];for(let i=0;i<200;i++){const e=1e-3,d=(a,b)=>{const s=sub(S(a,b,k),q);return s[0]*s[0]+s[1]*s[1]+s[2]*s[2]};
+ const gu=(d(u+e,v)-d(u-e,v))/(2*e),gv=(d(u,v+e)-d(u,v-e))/(2*e);u-=.045*gu;v-=.045*gv;P.push([u,v])}return P}
+const at=(P,x)=>{const f=ease(x)*(P.length-1),i=Math.min(P.length-2,f|0),w=f-i;return[P[i][0]+w*(P[i+1][0]-P[i][0]),P[i][1]+w*(P[i+1][1]-P[i][1])]};
+const C=[[.5,.5]];for(const u of[.14,.5,.86])for(const v of[.14,.5,.86])if(u!=.5||v!=.5)C.push([u,v]);
+const OFF=[];for(let i=0;i<42;i++)OFF.push([gs()*.1,gs()*.03,gs()*.1,gs()*.05]);
+const grp=(u,v,n=42)=>{const c=S(u,v),m=N(u,v);return OFF.slice(0,n).map(o=>add(add(c,o),m,o[3]))};
+const PTS=C.map(([u,v])=>grp(u,v));
+const TWO=MODE=='views'||MODE=='fdm',TILT=.5,GY=-1.02,O=TWO?[[-1.15,0,0],[1.15,0,0]]:[[0,0,0]],SC=TWO?.62:1;
+let ang=0,Z=1,FX=0,FY=0,CX=0,CY=0;
+function p0(p){const c=Math.cos(ang),s=Math.sin(ang),x=p[0]*c+p[2]*s,z=-p[0]*s+p[2]*c,ct=Math.cos(TILT),st=Math.sin(TILT);
+ const y=p[1]*ct-z*st,z2=p[1]*st+z*ct,f=5.2/(5.2-z2),U=Math.min(W/3.7,H/2.5);return[W*.52+x*f*U,H*.40-y*f*U,z2,f*Math.max(.62,KS)]}
+function pr(p){const a=p0(p);return[CX+(a[0]-FX)*Z,CY+(a[1]-FY)*Z,a[2],a[3]*Z]}
+function focus(p,z){const a=p0(p),w=cp((z-1)/.4);FX=a[0];FY=a[1];CX=a[0]+(W/2-a[0])*w;CY=a[1]+(H*.5-a[1])*w;Z=z}
+const tr=(p,k)=>add(O[k],p,SC);
+function poly(ps){g.beginPath();ps.forEach((p,i)=>{const A=pr(p);i?g.lineTo(A[0],A[1]):g.moveTo(A[0],A[1])})}
+function line(a,b,col,w,al=1,dash){g.globalAlpha=al;g.strokeStyle=col;g.lineWidth=w*LS;g.lineCap='round';g.setLineDash(dash||[]);poly([a,b]);g.stroke();g.setLineDash([]);g.globalAlpha=1}
+function ball(p,r,col,al=1){const A=pr(p),q=r*A[3];g.globalAlpha=al;g.fillStyle=col;g.beginPath();g.arc(A[0],A[1],q,0,6.2832);g.fill();
+ g.fillStyle='rgba(255,255,255,.38)';g.beginPath();g.arc(A[0]-q*.3,A[1]-q*.3,q*.42,0,6.2832);g.fill();g.globalAlpha=1}
+function ring(p,r,col,w,al=1){const A=pr(p);g.globalAlpha=cp(al);g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.arc(A[0],A[1],Math.max(.1,r*A[3]),0,6.2832);g.stroke();g.globalAlpha=1}
+function cross(p,col,al=1,s=1){const A=pr(p),r=9*A[3]*s;g.globalAlpha=al;g.strokeStyle=col;g.lineWidth=5*LS;g.lineCap='round';g.beginPath();g.moveTo(A[0]-r,A[1]-r);g.lineTo(A[0]+r,A[1]+r);g.moveTo(A[0]-r,A[1]+r);g.lineTo(A[0]+r,A[1]-r);g.stroke();g.globalAlpha=1}
+function floor(){for(let i=-3;i<=3;i++){line([i*.6,GY,-1.5],[i*.6,GY,1.5],'#9aa3b2',1,.35);if(i>-3&&i<3)line([-1.8,GY,i*.6],[1.8,GY,i*.6],'#9aa3b2',1,.35)}}
+function shadow(k,o,al){const e=[];for(let i=0;i<=10;i++)e.push([i/10,0]);for(let i=0;i<=10;i++)e.push([1,i/10]);for(let i=10;i>=0;i--)e.push([i/10,1]);for(let i=10;i>=0;i--)e.push([0,i/10]);
+ poly(e.map(([u,v])=>{const p=tr(S(u,v,k),o);return[p[0],GY,p[2]]}));g.fillStyle='rgba(20,30,50,'+.07*al+')';g.fill()}
+// shaded surface; wave<1 sweeps it in from one corner
+function mesh(al,k=0,o=0,wave=1){if(al<=0)return;const n=8,q=[];
+ for(let i=0;i<n;i++)for(let j=0;j<n;j++){const w=cp(wave*2.3-(i+j)/n);if(w<=0)continue;const c=[[i,j],[i+1,j],[i+1,j+1],[i,j+1]].map(([a,b])=>pr(tr(S(a/n,b/n,k),o)));
+  const m=N((i+.5)/n,(j+.5)/n,k),sh=Math.abs(m[0]*-.35+m[1]*.85+m[2]*.4);q.push([c,c[0][2]+c[2][2],sh,w])}
+ q.sort((a,b)=>a[1]-b[1]);for(const[c,,sh,w]of q){g.beginPath();c.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();
+  g.fillStyle='hsla(215,48%,'+(66+26*sh)+'%,'+.5*al*w+')';g.fill();g.strokeStyle='rgba(40,60,95,'+.4*al*w+')';g.lineWidth=1;g.stroke()}}
+function pts(list,al,col=BLUE,r=5.4){list.map(p=>[p,pr(p)[2]]).sort((a,b)=>a[1]-b[1]).forEach(([p])=>ball(p,r,col,al))}
+// a group of maps arriving: each point drops onto the sheet
+function drop(list,x,al=1){list.forEach((p,i)=>{const a=cp(x*1.6-i/list.length*.6);if(a>0)ball(add(p,[0,(1-bk(a))*.9,0]),5.4,BLUE,al*cp(a*3))})}
+function trail(P,x,k,o,col,w=3,al=1){const n=Math.max(1,(ease(x)*(P.length-1))|0),q=[];for(let i=0;i<=n;i++)q.push(tr(S(P[i][0],P[i][1],k),o));g.globalAlpha=al;poly(q);g.strokeStyle=col;g.lineWidth=w*LS;g.lineCap='round';g.stroke();g.globalAlpha=1}
+// rings spreading over the sheet from (u,v): the fit has arrived
+function ripple(uv,k,o,ph,col,al=1){if(al<=0||ph<0)return;for(const d of[0,.5]){const x=(ph+d)%1,q=[];for(let i=0;i<=40;i++){const a=i/40*6.2832;q.push(tr(S(uv[0]+x*.2*Math.cos(a),uv[1]+x*.26*Math.sin(a),k),o))}
+  g.globalAlpha=al*(1-x)*.8;poly(q);g.strokeStyle=col;g.lineWidth=2.5;g.stroke();g.globalAlpha=1}}
+const TC=TL.map(b=>{const c=document.createElement('canvas'),s=atob(b),n=Math.round(Math.sqrt(s.length));c.width=c.height=n;const x=c.getContext('2d'),d=x.createImageData(n,n);
+ for(let i=0;i<n*n;i++){const v=s.charCodeAt(i)/255,t=Math.abs(v-.5)*2,e=v>.5?[178,36,36]:[40,90,170];for(let j=0;j<3;j++)d.data[i*4+j]=245+(e[j]-245)*t;d.data[i*4+3]=255}x.putImageData(d,0,0);return c});
+const QU=[.66,.4],Q=add(S(.66,.4),N(.66,.4),.42),FITS=[[.12,.88],[.9,.9],[.1,.12]].map(s=>descend(Q,s[0],s[1])),FOOT=FITS[0][200];
+const TG=MODE=='fdm'?[[.72,.5],[.72,.5]]:[[.24,.62],[.78,.4]],ST=[.4,.5];
+function dash(q,al){g.globalAlpha=al;poly(q);g.strokeStyle=RED;g.lineWidth=3;g.setLineDash([6,5]);g.stroke();g.setLineDash([]);g.globalAlpha=1}
+function frame(ms){const T=FIX!==null?FIX:still?99:ms/1000;ang=TWO?-.22+(still?0:.14*Math.sin(T/3.2)):-.55+(still?0:.42*Math.sin(T/4.2));Z=1;FX=FY=CX=CY=0;g.clearRect(0,0,W,H);
+ if(MODE=='family'){focus(S(.5,.5),1.9-.9*cl(T,5.2,7.6));floor();shadow(0,0,cl(T,8.4,10));mesh(1,0,0,cl(T,8.4,10.2));
+  const g0=PTS[0],nt=TC.length;for(let i=0;i<g0.length;i++){const ts=i<nt?.4+i*1:4+(i-nt)*.03;if(T>ts+(i<nt?.95:0))ball(g0[i],5.4,BLUE)}
+  for(let i=1;i<PTS.length;i++)drop(PTS[i],(T-5.4-i*.34)/1.1);
+  // each real map shrinks to one point
+  TC.forEach((c,i)=>{const x=(T-.4-i)/.95;if(x>0&&x<1){const e=ease(x),A=pr(g0[i]),s=150+(9-150)*e,X=W*.2+(A[0]-W*.2)*e,Y=H*.2+(A[1]-H*.2)*e;g.imageSmoothingEnabled=false;g.globalAlpha=1-e*e*.5;
+   g.drawImage(c,X-s/2,Y-s/2,s,s);g.strokeStyle='#777';g.lineWidth=1;g.strokeRect(X-s/2,Y-s/2,s,s);g.globalAlpha=1}});
+  // then one more universe wanders over the sheet as its parameters change
+  const a=cl(T,10.6,11.6);if(a>0){const u=.5+.36*Math.sin(T*.5),v=.5+.32*Math.sin(T*.37+1);pts(grp(u,v,18),a,'#d1602a',5.8)}}
+ if(MODE=='cloud'){floor();shadow(0,0,1);mesh(1);PTS.forEach(p=>pts(p,.85));const s=bk((T-.8)/1.3)*(1+.018*Math.sin(T*1.4)),e=[1.72*s,.92*s,1.4*s];
+  if(T>.8)for(let k=0;k<5;k++){const q=[];for(let i=0;i<=72;i++){const c=Math.cos(i/72*6.2832),d=Math.sin(i/72*6.2832),h=k>2?(k==3?.55:-.55):0,w=Math.sqrt(1-h*h);
+    q.push(k==0?[e[0]*c,.05+e[1]*d,0]:k==1?[0,.05+e[1]*c,e[2]*d]:[e[0]*c*w,.05+e[1]*h,e[2]*d*w])}poly(q);g.strokeStyle='rgba(80,80,80,.7)';g.lineWidth=k>2?1.2:2;g.setLineDash([9,7]);g.stroke();g.setLineDash([])}
+  if(T>2.9){const b=bk((T-2.9)/.6),x=((T-2.9)*.55)%1;line(S(QU[0],QU[1]),Q,RED,2,.6,[5,5]);cross(add(Q,[0,(1-b)*.8,0]),RED,1);ring(Q,12+x*40,RED,2,1-x)}
+  if(T>4){const c=S(1.06,-.08),d=bk((T-4)/.6),x=((T-4)*.5)%1;for(let i=0;i<9;i++)ball(add(c,[Math.sin(i*2.4)*.09,Math.cos(i*1.7)*.05+(1-d)*.8,Math.cos(i*2.4)*.09]),6,AMB);ring(c,14+x*40,AMB,2,1-x)}}
+ if(MODE=='fit'){const t=T%12,a=cl(t,0,.5)*(1-cl(t,11.2,12)),dn=cl(t,5.1,5.6);focus(S(FOOT[0],FOOT[1]),1+.28*cl(t,4.4,6.2)*(1-cl(t,10.6,11.6)));
+  floor();shadow(0,0,1);mesh(1);PTS.forEach(p=>pts(p,.28));
+  FITS.forEach((P,i)=>{const x=(t-1-i*.28)/3.6,uv=at(P,x),m=S(uv[0],uv[1]);trail(P,x,0,0,INK,3,a*(i?.55:1));if(!dn||!i){line(m,Q,'#777',2,a*(1-dn),[7,6]);ring(m,11,INK,3.5,a);ball(m,4,INK,a)}});
+  if(dn>0){const f=S(FOOT[0],FOOT[1]);ripple(FOOT,0,0,(t-5.1)*.45,INK,a*(1-cl(t,8,10)));line(f,Q,RED,5+1.4*Math.sin(t*4),a*dn)}cross(Q,RED,a,1+.12*Math.sin(t*3))}
+ if(MODE=='catch'){const t=T%13,a=cl(t,0,.4)*(1-cl(t,12.2,13)),A0=[.36,.52],b0=S(.36,.52),n=N(.36,.52);focus(b0,1.22);floor();shadow(0,0,1);mesh(1);PTS.forEach(p=>pts(p,.25));
+  if(t>1){const q1=add(b0,n,.58*bk((t-1)/1.5));line(b0,q1,RED,5+1.2*Math.sin(t*4),a);cross(q1,RED,a);ring(b0,11+(t<3.4?2*Math.sin(t*6):0),INK,3.5,a*(1-cl(t,5,5.6)))}
+  if(t>5.6){const x2=cl(t,5.6,8),xm=cl(t,5.95,8.5),um=[A0[0]+.42*xm,A0[1]+.12*xm],q=[];for(let i=0;i<=20;i++)q.push(S(A0[0]+.42*x2*i/20,A0[1]+.12*x2*i/20));dash(q,a*.85);
+   cross(q[20],RED,a);ring(S(um[0],um[1]),13,INK,3.5,a);if(xm>=1)ripple(um,0,0,(t-8.5)*.45,INK,a*(1-cl(t,10.5,12)))}
+  ball(b0,7.5,BLUE,a)}
+ if(TWO){const t=T%13,a=cl(t,0,.5)*(1-cl(t,12.2,13)),e=cl(t,5.6,6.8);
+  for(const k of[0,1]){shadow(k,k,1);mesh(1,k,k);const tg=TG[k];let uv;
+   if(MODE=='views'){const P=descend(S(tg[0],tg[1],k),ST[0],ST[1],k),x=(t-1.2)/3.6;uv=at(P,x);trail(P,x,k,k,INK,3,a);cross(tr(add(S(tg[0],tg[1],k),[0,.2+(1-bk((t-.3)/.7))*.6,0]),k),RED,a)}
+   else{const x=cl(t,1.2,4.4),xm=cl(t,1.6,5),c=[ST[0]+(tg[0]-ST[0])*x,ST[1]+(tg[1]-ST[1])*x],q=[];uv=[ST[0]+(tg[0]-ST[0])*xm,ST[1]+(tg[1]-ST[1])*xm];
+    for(let i=0;i<=20;i++)q.push(tr(S(ST[0]+(c[0]-ST[0])*i/20,ST[1]+(c[1]-ST[1])*i/20,k),k));dash(q,a*.85);cross(tr(add(S(c[0],c[1],k),[0,.06,0]),k),RED,a);ball(tr(S(ST[0],ST[1],k),k),6,BLUE,a)}
+   const m=tr(S(uv[0],uv[1],k),k);ring(m,10,INK,3.5,a);ball(m,3.6,INK,a);
+   if(e>0){const og=TG[1-k];if(MODE=='views'){const q=[];for(let i=0;i<=Math.max(1,20*e);i++)q.push(tr(S(tg[0]+(og[0]-tg[0])*i/20,tg[1]+(og[1]-tg[1])*i/20,k),k));g.globalAlpha=a;poly(q);g.strokeStyle=RED;g.lineWidth=4+1.2*Math.sin(t*4);g.stroke();g.globalAlpha=1;
+     ring(tr(S(og[0],og[1],k),k),10+1.5*Math.sin(t*4),RED,3,a*e)}else ripple(tg,k,k,(t-5.6)*.45,BLUE,a*(1-cl(t,10,12)))}}}
+ if(FIX===null&&!still&&RUN)requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script></body></html>

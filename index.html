@@ -58,6 +58,57 @@
           </tr>
         </tbody></table>
         <table style="width:100%;border:0px;border-spacing:0px;border-collapse:separate;margin-right:auto;margin-left:auto;"><tbody>
+          <!-- alibi:start -->
+          <tr>
+            <td style="padding:20px 5px 0 20px;width:25%;vertical-align:middle">
+              <a href="Alibi_slides.html">
+              <div class="one" id="alibi_box" onmouseenter="alibi_show(1)" onmouseleave="alibi_show(0)">
+                <div class="two" id="alibi_2" style="background:#fff"><iframe id="alibi_fit" src="assets/alibi/teaser_fit.html" title="Alibi fits a universe to a map" scrolling="no" loading="lazy" style="width:100%;height:100%;border:0;pointer-events:none"></iframe></div>
+                <iframe id="alibi_lens" src="assets/alibi/teaser_lens.html" title="Weak lensing: matter bends the light of distant galaxies" scrolling="no" loading="lazy" style="width:100%;height:100%;border:0;pointer-events:none"></iframe>
+              </div>
+              </a>
+              <script type="text/javascript">
+                // two live animations: lensing by default, the fit on hover; only the visible one runs
+                var alibi_on = 0, alibi_seen = true;
+                function alibi_post(id, msg) { var f = document.getElementById(id); if (f && f.contentWindow) f.contentWindow.postMessage(msg, '*'); }
+                function alibi_sync() {
+                  document.getElementById('alibi_2').style.opacity = alibi_on ? "1" : "0";
+                  alibi_post('alibi_fit', alibi_seen && alibi_on ? 'play' : 'pause');
+                  alibi_post('alibi_lens', alibi_seen && !alibi_on ? 'play' : 'pause');
+                }
+                function alibi_show(on) { alibi_on = on; alibi_sync(); }
+                document.getElementById('alibi_fit').addEventListener('load', alibi_sync);
+                document.getElementById('alibi_lens').addEventListener('load', alibi_sync);
+                if ('IntersectionObserver' in window) new IntersectionObserver(function (e) { alibi_seen = e[0].isIntersecting; alibi_sync(); }).observe(document.getElementById('alibi_box'));
+                if (window.matchMedia && matchMedia('(hover: none)').matches) setInterval(function () { alibi_show(alibi_on ? 0 : 1); }, 9000);
+                alibi_show(0)
+              </script>
+            </td>
+            <td style="padding:20px;width:75%;vertical-align:middle">
+              <a href="Alibi_slides.html" onmouseenter="alibi_show(1)" onmouseleave="alibi_show(0)">
+                <papertitle>Alibi: Can Any Universe Explain This Map?</papertitle>
+              </a>
+              <br>
+              <strong>Sachin Konan</strong>
+              <br>
+              <em>2nd Place at the 2026 NeurIPS Competition Track</em>, FAIR Universe Weak Lensing ML Uncertainty Challenge
+              <br>
+              Official:
+              <span style="color:#999999">Paper (Coming Soon)</span> /
+              <a href="Alibi_slides.html">Slides</a> /
+              <a href="https://github.com/SachinKonan/FAIR-Universe-2026-Competition-Submission">Code</a> /
+              <span style="color:#999999">Talk (Coming Soon)</span>
+              <br>
+              <p style="text-wrap:pretty">
+                <strong> TLDR;</strong>
+                Can you tell when a map of the universe has been distorted by something the simulations leave out?
+                Alibi asks whether any normal universe can explain the map, and scores what stays unexplained.
+                Two further checks catch distortions that fake a change of universe. It placed second of 17 on
+                distortions never seen in&nbsp;training.
+              </p>
+            </td>
+          </tr>
+          <!-- alibi:end -->
           <tr>
             <td style="padding:20px 5px 0 20px;width:25%;vertical-align:middle">
               <div class="one short" onmouseenter="paperscorer_start()" onmouseleave="paperscorer_stop()">

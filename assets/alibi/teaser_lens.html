@@ -1,0 +1,50 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>Alibi</title><style>html{background:#0a0f1e}</style></head><body><style>html,body{margin:0;height:100%;overflow:hidden;background:#0a0f1e}canvas{display:block;width:100%;height:100%}</style><canvas id="c"></canvas><script>
+// Weak lensing in one scene: distant galaxies, matter in between, bent light, stretched shapes, and the map.
+const KB='n3qgY4Q9R8fyaFh5rZGiqKV6ZmeDofC4uZzqlsLwibyPdmV0UbKWfDVJTmiLjGLjbpeAwP+PlJz7x+fve2tSkY2PfWFHUU1mWEhMcnOalZ2Rkf+va5OLwYKDcld9sMDIm2lCSkxAT3FXlIPJm3JyfYl7kXdtkaKUfHJpnohw0XtdQj9wfWxRm7Orwqd9SXWwjIViY4xiY5BhqbJtqn1ud2dpRVBwqmVmYp9CXpD/XVphWXGHYT5badKEn6uQ0WtZgWB/brd9e3yGjHl7g2Rcl7BPWFFgeX3OtJm7dGNnZoBhhtGNVmOQdGBueGlfcH1galxYOauGnq2PfWtzUIprZ++fWlV9R3OJiYqRdmhBTjhwSI55hriwmlep1sSLuLOUdHePeE9sbnm8Zl1RQn9aZFZjYIKmn1uaw6Gbv66nnX7RYW+Z94Nre1tCeWyIaVvBoISQlax/g3d7d2vckqCHgmLBsMd3c2BRdGp44oSalZSMcJGolHV7eYzcv8Gi/7WSwalrZ1hQT3ZMc4bRf9RwrpjStLylkquHVqyyrKiToZKKnHuAhZKrftqdg4y/p4vJkpGQe412WdSisaa6jHWBaSlWapvbk2xtdol8g6yXjmiea1JUd9aAgbKue4Jabk6midH/nXuclmRjeHhQcXpMTj5Xcf6ohl6JX2JUiJq+fZ7TfXhkPmFkZXJAQVdfb3uB4IqriXR6S1pkcJh2jn60bFpylolBZYxATmdacoOEr4qSbGmTfXyNgo1eurOJiWZ9cYl4fkU5N1B/sYR6rXBzcqD/VnWmg32Z',CL=[[0.78, -0.42, 1.0], [1.14, -0.18, 0.94], [0.54, -0.78, 0.92], [-0.42, -0.42, 0.91], [-1.02, 0.3, 0.87]],NX=30,NY=20;
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const hm=/t=([\d.]+)/.exec(location.hash),FIX=hm?+hm[1]:null;
+const still=FIX===null&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+let W=0,H=0,ang=0;
+function size(){const r=devicePixelRatio||1;W=innerWidth;H=innerHeight;cv.width=W*r;cv.height=H*r;g.setTransform(r,0,0,r,0,0)}
+addEventListener('resize',size);size();
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const R=rng(11),gs=()=>Math.sqrt(-2*Math.log(R()+1e-9))*Math.cos(6.2832*R());
+const cp=x=>x<0?0:x>1?1:x,ease=x=>{x=cp(x);return x*x*(3-2*x)},cl=(t,a,b)=>ease((t-a)/(b-a));
+const KV=Array.from(atob(KB),c=>c.charCodeAt(0)/255);
+const WIDE=false,ZS=-2.7,OB=[0,0,3.1],TILT=.72,CD=7.5,KS=Math.min(innerWidth,innerHeight)/470;let RUN=true;addEventListener('message',e=>{if(e.data==='pause')RUN=false;else if(e.data==='play'&&!RUN){RUN=true;requestAnimationFrame(frame)}});
+function pr(p){const c=Math.cos(ang),s=Math.sin(ang),zz=p[2]-.2,x=p[0]*c+zz*s,z=-p[0]*s+zz*c,ct=Math.cos(TILT),st=Math.sin(TILT);
+ const y=p[1]*ct-z*st,z2=p[1]*st+z*ct,f=CD/(CD-z2),U=Math.min(W,H)/5.6;return[W*.5+x*f*U,H*.52-y*f*U,z2,f*KS]}
+const STARS=[];for(let i=0;i<150;i++){const a=R()*6.2832,b=(R()-.5)*2.2;STARS.push([9*Math.cos(a),b*5,9*Math.sin(a),R()*6.28,.6+R()*1.3])}
+const TINT=['#ffe9c4','#cfe0ff','#ffd8b8','#ffffff','#e6d6ff'];
+const GAL=[];for(let i=0;i<70;i++)GAL.push({x:(R()-.5)*3.5,y:(R()-.5)*2.3,e1:gs()*.16,e2:gs()*.16,r:5+R()*5,c:TINT[i%5]});
+function shear(x,y){let a=0,b=0;for(const[cx,cy,m]of CL){const dx=x-cx,dy=y-cy,r2=dx*dx+dy*dy+.06,k=m*.11/r2,p=2*(Math.atan2(dy,dx)+1.5708);a+=k*Math.cos(p);b+=k*Math.sin(p)}return[a,b]}
+// light path: galaxy -> point on the matter plane (pulled toward the nearest clump) -> observer
+const RAYS=[];for(let i=0;i<GAL.length;i+=5){const q=GAL[i],s=-ZS/(OB[2]-ZS);let x=q.x*(1-s),y=q.y*(1-s),best=9,bc=CL[0];
+ for(const c of CL){const d=Math.hypot(x-c[0],y-c[1]);if(d<best){best=d;bc=c}}const k=Math.min(.45,.16*bc[2]/(best+.25));
+ RAYS.push([[q.x,q.y,ZS],[x+(bc[0]-x)*k,y+(bc[1]-y)*k,0],OB])}
+function seg(a,b,col,w,al){const A=pr(a),B=pr(b);g.globalAlpha=al;g.strokeStyle=col;g.lineWidth=w;g.beginPath();g.moveTo(A[0],A[1]);g.lineTo(B[0],B[1]);g.stroke();g.globalAlpha=1}
+const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+function frame(ms){const T=FIX!==null?FIX:still?15:ms/1000+9,t=T%21,fade=cl(t,0,1)*(1-cl(t,20,21));
+ ang=.5+(still?0:.16*Math.sin(T/5.5));g.fillStyle='#0a0f1e';g.fillRect(0,0,W,H);
+ for(const s of STARS){const A=pr(s);if(A[2]<6){g.globalAlpha=.35+.3*Math.sin(T*1.3+s[3]);g.fillStyle='#fff';g.fillRect(A[0],A[1],s[4],s[4])}}g.globalAlpha=1;
+ const aG=cl(t,.2,2.4)*fade,aC=cl(t,2.6,4.6)*fade,sh=cl(t,6.4,9.5),aK=cl(t,10.5,14)*fade,cx=Math.abs(Math.cos(ang));
+ // galaxies on the far plane; their shapes stretch around the clumps as the light is bent
+ for(const q of GAL){const s=shear(q.x,q.y),e1=q.e1+s[0]*sh,e2=q.e2+s[1]*sh,e=Math.min(.78,Math.hypot(e1,e2)),qq=(1-e)/(1+e),A=pr([q.x,q.y,ZS]);
+  g.save();g.translate(A[0],A[1]);g.scale(cx*A[3]*1.5,A[3]*1.5);g.rotate(-.5*Math.atan2(e2,e1));g.globalAlpha=aG*.95;g.fillStyle=q.c;
+  g.beginPath();g.ellipse(0,0,q.r/Math.sqrt(qq),q.r*Math.sqrt(qq),0,0,6.2832);g.fill();g.restore()}g.globalAlpha=1;
+ // matter in between: clumps joined by filaments
+ if(aC>0){for(let i=0;i<CL.length;i++)for(let j=i+1;j<CL.length;j++)if(Math.hypot(CL[i][0]-CL[j][0],CL[i][1]-CL[j][1])<1.7)seg([CL[i][0],CL[i][1],0],[CL[j][0],CL[j][1],0],'#9a86ff',1.6,aC*.35);
+  for(const[x,y,m]of CL){const A=pr([x,y,0]),r=m*70*A[3]*(1+.05*Math.sin(T*1.7+x*5)),gr=g.createRadialGradient(A[0],A[1],0,A[0],A[1],r);
+   gr.addColorStop(0,'rgba(190,170,255,'+.85*aC+')');gr.addColorStop(.35,'rgba(140,110,255,'+.35*aC+')');gr.addColorStop(1,'rgba(120,90,255,0)');g.fillStyle=gr;g.beginPath();g.arc(A[0],A[1],r,0,6.2832);g.fill()}}
+ // the map of matter, a real patch from the challenge, appears on the middle plane
+ if(aK>0)for(let j=0;j<NY;j++)for(let i=0;i<NX;i++){const w=cp(aK*2.2-(i+j)/(NX+NY)*1.2);if(w<=0)continue;const v=KV[j*NX+i]-.5,a=w*Math.min(.9,.12+Math.abs(v)*2.6);
+  const x0=-1.8+i*.12,y0=1.2-j*.12,P=[[x0,y0],[x0+.12,y0],[x0+.12,y0-.12],[x0,y0-.12]].map(q=>pr([q[0],q[1],.01]));
+  g.fillStyle=v>0?'rgba(255,'+(150-(v*260|0))+',90,'+a+')':'rgba(80,140,255,'+a+')';g.beginPath();g.moveTo(P[0][0],P[0][1]);for(let k=1;k<4;k++)g.lineTo(P[k][0],P[k][1]);g.closePath();g.fill()}
+ // light travelling to the observer, bending at the matter
+ RAYS.forEach((r,i)=>{const x=cp((t-5-i*.18)/1.6);if(x<=0)return;const a=fade*(1-.55*cl(t,10.5,13)),m=x<.5?mix(r[0],r[1],x*2):r[1];
+  seg(r[0],m,'#ffe9b0',1.4,.5*a);if(x>.5)seg(r[1],mix(r[1],r[2],(x-.5)*2),'#ffe9b0',1.4,.5*a);
+  if(x>=1){const u=(T*.32+i*.137)%1,p=u<.5?mix(r[0],r[1],u*2):mix(r[1],r[2],(u-.5)*2),A=pr(p);g.globalAlpha=a;g.fillStyle='#fff6d8';g.beginPath();g.arc(A[0],A[1],3.2*A[3],0,6.2832);g.fill();g.globalAlpha=1}});
+ const o=pr(OB);g.globalAlpha=fade;g.strokeStyle='#fff';g.lineWidth=2.5;g.beginPath();g.arc(o[0],o[1],11*o[3],0,6.2832);g.stroke();g.fillStyle='#fff';g.beginPath();g.arc(o[0],o[1],4*o[3],0,6.2832);g.fill();g.globalAlpha=1;
+ if(FIX===null&&!still&&RUN)requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+</script></body></html>
