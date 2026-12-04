@@ -73,7 +73,7 @@ body:hover #hud, #hud.show { opacity:1; }
 <p class="auth">Sachin Konan, Princeton University</p>
 <p class="venue">FAIR Universe Weak Lensing Challenge, NeurIPS 2026</p>
 </div>
-<img class="pin" src="assets/alibi/strip.png" alt="One simulated weak-lensing map with shape noise and the survey mask" style="width:1664px; height:217px; object-fit:contain; position:absolute; left:128px; top:540px;">
+<img class="pin" src="assets/alibi/strip.png" alt="One simulated weak-lensing map with shape noise and the survey mask" style="width:1664px; height:217px; object-fit:contain; position:absolute; left:128px; top:580px;">
 </section>
 <section data-n="2" id="lensing">
 <h2>Weak lensing maps the matter in front of distant galaxies</h2>
@@ -150,13 +150,13 @@ body:hover #hud, #hud.show { opacity:1; }
 <p class="lab" style="left:1640px; top:234px; width:150px">misfit</p>
 </section>
 <section data-n="10" id="noise">
-<h2>The same check, applied to what a denoiser removes</h2>
+<h2 style="width:1720px;box-sizing:border-box">Misfit: The same check, applied to what a denoiser removes</h2>
 <img class="figimg center" src="assets/alibi/denoise.png" alt="A real map as observed, the denoised map, and the difference between them" style="width:1180px; height:433px; object-fit:contain;">
 <p class="t" style="text-align:center">For a normal map, what a denoiser removes is <b>plain noise</b>. We turn it into statistics and check their misfit too.</p>
 <p class="c" style="text-align:center">The largest single gain: 8% improvement of distorted maps caught.</p>
 </section>
 <section data-n="11" id="absorb">
-<h2>But a distortion can fake a change of universe</h2>
+<h2>Misfit: But a distortion can fake a change of universe</h2>
 <div class="col side h1">
 <p class="t"><b>Pushed off the sheet</b>, a map keeps a&#160;misfit.</p>
 <p class="t"><b>Pushed along the sheet</b>, it looks like another universe, and the fit&#160;follows.</p>
@@ -176,7 +176,7 @@ body:hover #hud, #hud.show { opacity:1; }
 <p class="lab" style="width:360px;top:311px;left:1402px">another view</p>
 </section>
 <section data-n="13" id="oe">
-<h2>Some distortions move every view the same way</h2>
+<h2 style="width:1720px;box-sizing:border-box">Detector: Some distortions move every view the same way</h2>
 <img class="figimg" src="assets/alibi/oe.png" alt="A normal map and five simulated distortions of it" style="width:1664px; height:412px; object-fit:contain;">
 <p class="t" style="text-align:center">Then the views still agree.<br>So we <b>train a network on 14 kinds of distortion</b> that we simulate.</p>
 </section>
